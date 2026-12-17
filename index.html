@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIPHER DARKROOM · Zero-Server Steganography Vault</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="lab-shell">
+    <header class="lab-header">
+      <div class="brand-cluster">
+        <span class="stamp-code">LSB · AES-256-GCM</span>
+        <div>
+          <h1 class="lab-title">Cipher Darkroom · Steganography Vault</h1>
+          <div class="lab-sub">Hide encrypted notes or files inside ordinary PNG pixels · 100% client-side</div>
+        </div>
+      </div>
+
+      <div class="header-tools">
+        <button class="lab-btn" id="themeBtn" type="button">Drafting Light</button>
+      </div>
+    </header>
+
+    <div class="mode-rail">
+      <div class="mode-tabs" role="tablist" aria-label="Vault mode">
+        <button class="mode-tab active" data-mode="encode" type="button">01 // Encode (Hide Secret)</button>
+        <button class="mode-tab" data-mode="decode" type="button">02 // Decode (Extract Secret)</button>
+      </div>
+      <div class="security-badge">Zero Server · Web Crypto PBKDF2 + AES-256-GCM</div>
+    </div>
+
+    <!-- ================= ENCODE MODE ================= -->
+    <main class="workbench" id="encodeView">
+      <section class="panel" aria-label="Encode Controls">
+        <div class="panel-head">
+          <span class="panel-tag">01 / Payload &amp; Cover Photo</span>
+          <button class="lab-btn" id="genCoverBtn" type="button">Generate Cover Photo</button>
+        </div>
+
+        <div class="dropzone" id="encDropzone" tabindex="0">
+          <input id="encFileInput" type="file" accept="image/*" hidden />
+          <div class="drop-title" id="encFileLabel">Drop any photo here (PNG / JPG / WebP) or click to browse</div>
+          <div class="drop-sub">Output is exported as lossless PNG so pixel LSBs remain intact</div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">
+            <span>Secret Payload</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <div class="payload-switch" role="group" aria-label="Payload type">
+                <button class="payload-btn active" data-ptype="text" type="button">Text Note</button>
+                <button class="payload-btn" data-ptype="file" type="button">Hidden File</button>
+              </div>
+              <button class="lab-btn" id="sampleSecretBtn" type="button" style="padding: 3px 8px; font-size: 10.5px;">Sample</button>
+            </div>
+          </div>
+
+          <textarea class="lab-textarea" id="secretInput" placeholder="Write your secret message, recovery key, or private notes to hide inside pixels..."></textarea>
+
+          <div class="dropzone hidden" id="secretFileZone" tabindex="0" style="padding: 14px;">
+            <input id="secretFileInput" type="file" hidden />
+            <div class="drop-title" id="secretFileLabel">Drop any small file (PDF / TXT / JSON / ZIP) to bury inside the photo</div>
+            <div class="drop-sub">Encrypted &amp; extracted back with its original filename</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field-group">
+            <label class="field-label" for="encPass">
+              <span>Passphrase</span>
+              <span id="strengthLabel">Empty</span>
+            </label>
+            <div class="pass-row">
+              <input class="lab-input" id="encPass" type="password" placeholder="Enter passphrase..." autocomplete="new-password" />
+              <button class="lab-btn" id="genPassBtn" type="button" title="Generate random passphrase">Dice</button>
+              <button class="lab-btn" id="toggleEncPass" type="button">Show</button>
+            </div>
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="expirySelect">
+              <span>Self-Destruct Timer</span>
+              <span>Time-Lock</span>
+            </label>
+            <select class="lab-select" id="expirySelect">
+              <option value="0">Never expire</option>
+              <option value="3600">Burn after 1 hour</option>
+              <option value="86400">Burn after 24 hours</option>
+              <option value="604800">Burn after 7 days</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cap-box">
+          <div class="cap-head">
+            <span>Pixel Bit-Capacity Used</span>
+            <strong id="capText">Load a cover photo first</strong>
+          </div>
+          <div class="cap-track">
+            <div class="cap-fill" id="capFill"></div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button class="lab-btn primary" id="encodeBtn" type="button">Encrypt &amp; Embed in Pixels</button>
+          <button class="lab-btn emerald" id="downloadBtn" type="button" disabled>Download Secret PNG</button>
+          <button class="lab-btn" id="sendToDecodeBtn" type="button" disabled>Test in Decoder →</button>
+        </div>
+
+        <div class="status-banner" id="encStatus"></div>
+
+        <div class="notice-strip">
+          <strong>Delivery Note:</strong> Messaging apps compress normal photos into JPEG, which destroys pixel LSBs. Always send encoded PNGs as a <strong>Document / File</strong>.
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Optical Inspection Stage">
+        <div class="panel-head">
+          <span class="panel-tag">02 / Darkroom Optical &amp; Bit-Plane Stage</span>
+          <div class="stage-tabs" id="stageTabs">
+            <button class="stage-tab active" data-stage="original" type="button">Original</button>
+            <button class="stage-tab" data-stage="encoded" type="button">Encoded PNG</button>
+            <button class="stage-tab" data-stage="xray" type="button">LSB X-Ray</button>
+            <button class="stage-tab" data-stage="diff" type="button">Diff ×64</button>
+          </div>
+        </div>
+
+        <div class="canvas-tray">
+          <div class="tray-empty" id="encTrayEmpty">
+            Load a photo or click <strong>Generate Cover Photo</strong> to inspect pixel capacity, LSB X-Ray, and amplified diff map.
+          </div>
+          <canvas class="preview-canvas" id="encCanvas"></canvas>
+        </div>
+
+        <div class="spec-grid">
+          <div class="spec-cell">
+            <div class="spec-k">Dimensions</div>
+            <div class="spec-v" id="specDims">—</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-k">Max Payload</div>
+            <div class="spec-v" id="specCap">—</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-k">Pixel Delta</div>
+            <div class="spec-v" id="specDelta">—</div>
+          </div>
+        </div>
+
+        <div class="notice-strip" id="stageCaption">
+          <strong>Original View:</strong> Unmodified carrier image. After encoding, switch to <strong>LSB X-Ray</strong> or <strong>Diff ×64</strong> to inspect the invisible 1-bit changes.
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= DECODE MODE ================= -->
+    <main class="workbench hidden" id="decodeView">
+      <section class="panel" aria-label="Decode Controls">
+        <div class="panel-head">
+          <span class="panel-tag">01 / Load Encoded PNG &amp; Passphrase</span>
+        </div>
+
+        <div class="dropzone" id="decDropzone" tabindex="0">
+          <input id="decFileInput" type="file" accept="image/png,image/*" hidden />
+          <div class="drop-title" id="decFileLabel">Drop encoded PNG image here or click to browse</div>
+          <div class="drop-sub">Supports Cipher Darkroom PNG vaults (text notes &amp; hidden files)</div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="decPass">
+            <span>Decryption Passphrase</span>
+            <span>AES-256-GCM Auth</span>
+          </label>
+          <div class="pass-row">
+            <input class="lab-input" id="decPass" type="password" placeholder="Enter passphrase used during encoding..." autocomplete="off" />
+            <button class="lab-btn" id="toggleDecPass" type="button">Show</button>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button class="lab-btn emerald" id="decodeBtn" type="button">Extract &amp; Decrypt Secret</button>
+          <button class="lab-btn" id="copySecretBtn" type="button" disabled>Copy Plaintext</button>
+          <button class="lab-btn" id="burnSecretBtn" type="button" disabled>Burn / Clear Output</button>
+        </div>
+
+        <div class="status-banner" id="decStatus"></div>
+
+        <div id="extractedFileBox" class="file-pill hidden">
+          <div>
+            <strong id="extractedFileName">file.bin</strong>
+            <div class="drop-sub" id="extractedFileMeta" style="margin-top: 2px;">0 B</div>
+          </div>
+          <button class="lab-btn emerald" id="downloadExtractedBtn" type="button">Download File</button>
+        </div>
+
+        <div class="field-group" id="extractedTextGroup">
+          <div class="field-label">
+            <span>Extracted Plaintext</span>
+            <span id="decByteInfo">0 bytes</span>
+          </div>
+          <textarea class="lab-textarea" id="decodedOutput" readonly placeholder="Decrypted secret message will appear here after passphrase verification..."></textarea>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Decoder Image Preview">
+        <div class="panel-head">
+          <span class="panel-tag">02 / Loaded Carrier Inspection</span>
+          <span class="panel-tag" id="decHeaderStatus">NO IMAGE</span>
+        </div>
+
+        <div class="canvas-tray">
+          <div class="tray-empty" id="decTrayEmpty">
+            Drop an encoded PNG (or click <strong>Test in Decoder →</strong> from the Encode tab).
+          </div>
+          <canvas class="preview-canvas" id="decCanvas"></canvas>
+        </div>
+
+        <div class="spec-grid">
+          <div class="spec-cell">
+            <div class="spec-k">Dimensions</div>
+            <div class="spec-v" id="decDims">—</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-k">Packet Header</div>
+            <div class="spec-v" id="decMagic">—</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-k">Cipher Integrity</div>
+            <div class="spec-v" id="decAuth">—</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script defer src="app.js"></script>
+</body>
+</html>
